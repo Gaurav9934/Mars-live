@@ -1,66 +1,23 @@
-
 name: Stream
-
 on:
   workflow_dispatch:
-    inputs:
-      auto_restart:
-        description: "Automatic watchdog restart"
-        required: false
-        default: "false"
   schedule:
-    - cron: "0 */5 * * *"
-
-permissions:
-  contents: read
-
-concurrency:
-  group: youtube-stream
-  cancel-in-progress: false
-
+   - cron: "0 */5 * * *"
 jobs:
   stream:
     runs-on: ubuntu-latest
     timeout-minutes: 360
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Validate GitHub Secrets
-        env:
-          VIDEO_URL: ${{ secrets.VIDEO_URL }}
-          YOUTUBE_STREAM_KEY: ${{ secrets.YOUTUBE_STREAM_KEY }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID }}
-        run: |
-          test -n "$VIDEO_URL" || {
-            echo "ERROR: VIDEO_URL is missing"
-            exit 1
-          }
-
-          test -n "$YOUTUBE_STREAM_KEY" || {
-            echo "ERROR: YOUTUBE_STREAM_KEY is missing"
-            exit 1
-          }
-
-          echo "Required streaming secrets are available."
-
       - name: Build Docker image
-        run: docker build -t yt-stream ./docker
-
+        run: |
+          docker build -t yt-stream ./docker
       - name: Start YouTube Stream
-        env:
-          VIDEO_URL: ${{ secrets.VIDEO_URL }}
-          YOUTUBE_STREAM_KEY: ${{ secrets.YOUTUBE_STREAM_KEY }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID }}
-          MUSIC_URL: ${{ secrets.MUSIC_URL }}
         run: |
           docker run \
-            -e VIDEO_URL \
-            -e YOUTUBE_STREAM_KEY \
-            -e YOUTUBE_API_KEY \
-            -e YOUTUBE_CHANNEL_ID \
-            -e MUSIC_URL \
+            -e YOUTUBE_STREAM_KEY="${{ secrets.YOUTUBE_STREAM_KEY }}" \
+            -e YOUTUBE_API_KEY="${{ secrets.YOUTUBE_API_KEY }}" \
+            -e YOUTUBE_CHANNEL_ID="${{ secrets.YOUTUBE_CHANNEL_ID }}" \
+             -e MUSIC_URL="${{ secrets.MUSIC_URL }}" \
             yt-stream
